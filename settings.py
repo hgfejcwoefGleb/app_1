@@ -10,8 +10,13 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/4.2/ref/settings/
 """
 
-from pathlib import Path
+from dotenv import load_dotenv
+
+load_dotenv()
+
 import os
+from pathlib import Path
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -25,9 +30,7 @@ SECRET_KEY = "django-insecure-gs__dx1$#x*cht*=ex4fay8tl*$2+jc@%h51t3((nm%(@!t9(p
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
-
-APP_SETTINGS = None
+ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
 
 # Application definition
 
@@ -40,7 +43,8 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "integration_utils",
     "start",
-    "deals"
+    "deals",
+    "add_deal",
 ]
 
 MIDDLEWARE = [
@@ -57,15 +61,15 @@ ROOT_URLCONF = "urls"
 
 TEMPLATES = [
     {
-        'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [os.path.join(BASE_DIR, 'templates')],
-        'APP_DIRS': True,
-        'OPTIONS': {
-            'context_processors': [
-                'django.template.context_processors.debug',
-                'django.template.context_processors.request',
-                'django.contrib.auth.context_processors.auth',
-                'django.contrib.messages.context_processors.messages',
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [os.path.join(BASE_DIR, "templates")],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.debug",
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
             ],
         },
     },
@@ -77,14 +81,6 @@ WSGI_APPLICATION = "wsgi.application"
 
 # Database
 # https://docs.djangoproject.com/en/4.2/ref/settings/#databases
-
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
-    }
-}
-
 
 # Password validation
 # https://docs.djangoproject.com/en/4.2/ref/settings/#auth-password-validators
@@ -125,29 +121,41 @@ STATIC_URL = "static/"
 # Default primary key field type
 # https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-field
 
-DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
-
 from integration_utils.its_utils.mute_logger import MuteLogger
+
 ilogger = MuteLogger()
 
-try:
-    from local_settings import *
-except ImportError:
-    from warnings import warn
 
-    warn('create local_settings.py')
+TINKOFF_API_KEY = "your-api-key"
+ENDPOINT_TINKOFF = "your-secret-key"
+API_KEY_TINKOFF = "your-api-key"
+SECRET_KEY_TINKOFF = "your-secret-key"
 
-if not APP_SETTINGS:
-    from integration_utils.bitrix24.local_settings_class import LocalSettingsClass
-    APP_SETTINGS = LocalSettingsClass(
-        portal_domain='',
-        app_domain='is_demo.it-solution.ru',
-        app_name='post_currency',
-        salt='df897hynj4b34u804b5n45bkl4b',
-        secret_key='sfjbh40989034nk4j4389tfj',
-        application_bitrix_client_id='',
-        application_bitrix_client_secret='',
-        application_index_path='/',
-    )
+OPEN_AI_API_KEY = "your-api-key"
 
-DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+from integration_utils.bitrix24.local_settings_class import LocalSettingsClass
+
+APP_SETTINGS = LocalSettingsClass(
+    portal_domain=os.getenv("PORTAL_DOMAIN"),
+    app_domain=os.getenv("APP_DOMAIN"),
+    app_name="is-demo",
+    salt=os.getenv("SALT"),
+    secret_key=os.getenv("SECRET_KEY"),
+    application_bitrix_client_id=os.getenv("APPLICATION_BITRIX_CLIENT_ID"),
+    application_bitrix_client_secret=os.getenv("APPLICATION_BITRIX_CLIENT_SECRET"),
+    application_index_path="/",
+)
+
+DOMAIN = "http://127.0.0.1:8000/"
+
+
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.postgresql_psycopg2",
+        "NAME": os.getenv("DB_NAME"),  # Or path to database file if using sqlite3.
+        "USER": os.getenv("DB_USER"),  # Not used with sqlite3.
+        "PASSWORD": os.getenv("DB_PASSWORD"),  # Not used with sqlite3.
+        "HOST": os.getenv("DB_HOST"),
+    },
+}
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

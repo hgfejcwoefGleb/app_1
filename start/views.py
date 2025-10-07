@@ -1,14 +1,31 @@
+import logging
+
 from django.shortcuts import render
-
-
 from integration_utils.bitrix24.bitrix_user_auth.main_auth import main_auth
+from utils import _get_user_context
 
-from django.conf import settings
+logger = logging.getLogger(__name__)
+
 
 @main_auth(on_start=True, set_cookie=True)
 def start(request):
-    app_settings = settings.APP_SETTINGS
-    user_first_name = request.bitrix_user.first_name
-    user_last_name = request.bitrix_user.last_name
-    return render(request, 'start_page.html', locals())
+    try:
+        context = _get_user_context(request)
+        return render(request, "start_page.html", context)
+    except Exception as e:
+        logger.error(e)
+        return render(
+            request, "error.html", {"error_message": f"Произошла ошибка: {str(e)}"}
+        )
 
+
+@main_auth(on_cookies=True)
+def reload_start(request):
+    try:
+        context = _get_user_context(request)
+        return render(request, "start_page.html", context)
+    except Exception as e:
+        logger.error(e)
+        return render(
+            request, "error.html", {"error_message": f"Произошла ошибка: {str(e)}"}
+        )

@@ -16,13 +16,13 @@ Including another URLconf
 """
 
 from django.contrib import admin
-from django.urls import path
-from django.urls import path, include
-
-from start.views import start
+from django.urls import include, path
+from start.views import reload_start, start
 
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path('', start),
-    path('deals/', include('deals.urls'))
+    path("", start),
+    path("deals/", include("deals.urls")),
+    path("add_deal/", include("add_deal.urls")),
+    path("reload_start/", reload_start, name="reload_start"),
 ]
