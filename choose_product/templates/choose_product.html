@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Генерация QR-кода</title>
+</head>
+<body>
+    <h1>Введите ID товара для генерации QR-кода</h1>
+    <form method="post">
+        <label for="product_id">ID товара:</label>
+        <input type="number" id="product_id" name="product_id" min="1" required>
+        <button type="submit">
+                Сгенерировать QR код
+        </button>
+    </form>
+    {% if error_message %}
+        <div style="color: red; margin-top: 20px;">{{ error_message }}</div>
+    {% endif %}
+
+    {% if qr_code %}
+        <div style="margin-top: 30px;">
+          <h3>Товар: {{ product_info.name }} (ID: {{ product_info.id }})</h3>
+          <p>QR-код ведёт на: <a href="{{ public_url }}" target="_blank">
+            {{ public_url }}/
+          </a></p>
+          <img src="data:image/png;base64,{{ qr_code }}" alt="QR Code" style="width: 200px; height: 200px;">
+        </div>
+    {% endif %}
+    <div class="action_buttons">
+        <a href="{% url 'reload_start' %}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i>
+                    Назад на главную
+        </a>
+    </div>
+</body>
+</html>

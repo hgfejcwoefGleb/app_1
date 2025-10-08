@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "start",
     "deals",
     "add_deal",
+    "choose_product",
 ]
 
 MIDDLEWARE = [
@@ -146,7 +147,7 @@ APP_SETTINGS = LocalSettingsClass(
     application_index_path="/",
 )
 
-DOMAIN = "http://127.0.0.1:8000/"
+DOMAIN = os.getenv("DOMAIN")
 
 
 DATABASES = {

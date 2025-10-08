@@ -6,6 +6,9 @@
 <body>
     <h1>Произошла ошибка</h1>
     <p>{{ error_message }}</p>
-    <a href="/">Вернуться на главную</a>
+    <button onclick="document.location='{% url 'reload_start' %}'" class="btn">
+                <i class="fas fa-arrow-left"></i>
+                Назад на главную
+    </button>
 </body>
 </html>
