@@ -10,3 +10,16 @@ def _get_user_context(request):
         "user_first_name": user_first_name,
         "user_last_name": user_last_name,
     }
+
+def _log_error(request, method_name, error, logger):
+    """Утилита для логирования ошибок"""
+    logger.error(
+        f"Ошибка в {method_name}: {str(error)}",
+        exc_info=True,
+        extra={
+            'user': getattr(request, 'user__username', 'anonymous'),
+            'path': getattr(request, 'path', ''),
+            'method': getattr(request, 'method', '')
+        }
+    )
+
