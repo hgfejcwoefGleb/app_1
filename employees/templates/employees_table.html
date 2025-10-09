@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JSON Viewer</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+
+        .container {
+            background-color: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+
+        .json-container {
+            background-color: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 4px;
+            padding: 15px;
+            margin: 20px 0;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            white-space: pre-wrap;
+        }
+
+        .controls {
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 0 5px;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        .error {
+            color: #dc3545;
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+
+        .property {
+            color: #007bff;
+        }
+
+        .string {
+            color: #28a745;
+        }
+
+        .number {
+            color: #fd7e14;
+        }
+
+        .boolean {
+            color: #6f42c1;
+        }
+
+        .null {
+            color: #6c757d;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>JSON Viewer</h1>
+
+        <div class="controls">
+            <button onclick="loadExampleData()">Загрузить пример данных</button>
+            <button onclick="clearData()">Очистить</button>
+            <button onclick="formatJSON()">Форматировать</button>
+            <button onclick="copyToClipboard()">Копировать</button>
+        </div>
+
+        <div id="error-message" class="error" style="display: none;"></div>
+
+        <div class="json-container">
+            <pre id="json-output"></pre>
+        </div>
+
+        <div>
+            <h3>Введите JSON данные:</h3>
+            <textarea id="json-input" style="width: 100%; height: 200px; padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-family: 'Courier New', monospace;" placeholder='Введите JSON данные, например: {"name": "John", "age": 30, "hobbies": ["reading", "swimming"]}'></textarea>
+            <button onclick="parseInput()" style="margin-top: 10px;">Отобразить JSON</button>
+        </div>
+    </div>
+
+    <script>
+        // Пример входящей переменной с JSON данными
+        const exampleData = {
+            "user": {
+                "id": 12345,
+                "name": "Иван Иванов",
+                "email": "ivan@example.com",
+                "age": 28,
+                "isActive": true,
+                "preferences": {
+                    "theme": "dark",
+                    "notifications": true,
+                    "language": "ru"
+                },
+                "hobbies": ["программирование", "чтение", "спорт"],
+                "address": {
+                    "city": "Москва",
+                    "country": "Россия",
+                    "zipCode": "123456"
+                }
+            },
+            "timestamp": "2024-01-15T10:30:00Z",
+            "version": "1.0"
+        };
+
+        // Функция для форматирования JSON с подсветкой синтаксиса
+        function syntaxHighlight(json) {
+            if (typeof json != 'string') {
+                json = JSON.stringify(json, null, 2);
+            }
+
+            json = json.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+            return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, function (match) {
+                let cls = 'number';
+                if (/^"/.test(match)) {
+                    if (/:$/.test(match)) {
+                        cls = 'property';
+                    } else {
+                        cls = 'string';
+                    }
+                } else if (/true|false/.test(match)) {
+                    cls = 'boolean';
+                } else if (/null/.test(match)) {
+                    cls = 'null';
+                }
+                return '<span class="' + cls + '">' + match + '</span>';
+            });
+        }
+
+        // Функция для отображения JSON
+        function displayJSON(data) {
+            const outputElement = document.getElementById('json-output');
+            const errorElement = document.getElementById('error-message');
+
+            try {
+                let jsonData;
+                if (typeof data === 'string') {
+                    jsonData = JSON.parse(data);
+                } else {
+                    jsonData = data;
+                }
+
+                const formattedJSON = JSON.stringify(jsonData, null, 2);
+                outputElement.innerHTML = syntaxHighlight(formattedJSON);
+                errorElement.style.display = 'none';
+
+                // Сохраняем в textarea для редактирования
+                document.getElementById('json-input').value = formattedJSON;
+
+            } catch (error) {
+                errorElement.textContent = 'Ошибка: Неверный формат JSON - ' + error.message;
+                errorElement.style.display = 'block';
+            }
+        }
+
+        // Функция для парсинга ввода пользователя
+        function parseInput() {
+            const input = document.getElementById('json-input').value;
+            displayJSON(input);
+        }
+
+        // Функция для загрузки примера данных
+        function loadExampleData() {
+            displayJSON(exampleData);
+        }
+
+        // Функция для очистки данных
+        function clearData() {
+            document.getElementById('json-output').innerHTML = '';
+            document.getElementById('json-input').value = '';
+            document.getElementById('error-message').style.display = 'none';
+        }
+
+        // Функция для форматирования JSON
+        function formatJSON() {
+            const input = document.getElementById('json-input').value;
+            if (input.trim()) {
+                displayJSON(input);
+            }
+        }
+
+        // Функция для копирования в буфер обмена
+        function copyToClipboard() {
+            const outputText = document.getElementById('json-output').textContent;
+            navigator.clipboard.writeText(outputText).then(() => {
+                alert('JSON скопирован в буфер обмена!');
+            });
+        }
+
+        // Инициализация при загрузке страницы
+        document.addEventListener('DOMContentLoaded', function() {
+            // Можно загрузить данные из URL параметров или других источников
+            const urlParams = new URLSearchParams(window.location.search);
+            const jsonParam = urlParams.get('json');
+
+            if (jsonParam) {
+                try {
+                    const decodedJSON = decodeURIComponent(jsonParam);
+                    displayJSON(decodedJSON);
+                } catch (error) {
+                    displayJSON(exampleData);
+                }
+            } else {
+                // Показываем пример данных по умолчанию
+                displayJSON(exampleData);
+            }
+        });
+
+        // Глобальная функция для установки данных извне
+        window.setJSONData = function(data) {
+            displayJSON(data);
+        };
+    </script>
+</body>
+</html>
