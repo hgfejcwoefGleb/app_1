@@ -101,22 +101,25 @@ class HierarchyService:
     def build_hierarchy(self):
         self._add_employees_for_departments()
         self._get_managers_ids()
+
+        hierarchy_data = []
+
         for department in self._departments:
+            empls = []
             for empl in department["EMPLOYEES"]:
-                empl["managers"] = self._get_managers_for_employee(
+                managers_for_this_department = self._get_managers_for_employee(
                     department, user_id=int(empl["ID"])
                 )
-        hierarchy_data = []
-        for department in self._departments:
-            empls = (
-                []
-            )  # department['EMPLOYEES'] = [{'ID': '17', 'NAME': 'Ливси', 'LAST_NAME': 'Докторов', 'UF_DEPARTMENT': [7], 'managers': [25, 1, 23]}, {'ID': '25', 'NAME': 'Петр', 'LAST_NAME': 'Петров', 'UF_DEPARTMENT': [1, 7], 'managers': [25, 1, 23]}]
-            for empl in department["EMPLOYEES"]:
-                if not empl.get("NAME") or not empl.get("LAST_NAME"):
-                    raise BitrixApiError("Cannot find employee NAME or LAST_NAME")
-                full_name = empl["NAME"] + " " + empl["LAST_NAME"]
-                empls.append({full_name: empl["managers"], "ID": empl["ID"]})
-            hierarchy_data.append({department["NAME"]: empls})
+
+                full_name = f"{empl['NAME']} {empl['LAST_NAME']}"
+                empls.append({
+                    full_name: managers_for_this_department,
+                    "ID": empl["ID"]
+                })
+
+            if empls:
+                hierarchy_data.append({department["NAME"]: empls})
+
         return hierarchy_data
 
         """hierarchy_data = [{'Битрикс': [{'Эдвард Снегов': [23], 'ID': '12'}, {'Олег Капибаров': []},
