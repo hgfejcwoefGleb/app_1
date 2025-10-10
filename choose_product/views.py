@@ -9,6 +9,7 @@ from django.shortcuts import get_object_or_404, render
 
 from integration_utils.bitrix24.bitrix_user_auth.main_auth import main_auth
 from integration_utils.bitrix24.exceptions import BitrixApiError
+from integration_utils.bitrix24.bitrix_token import BitrixToken
 from utils import _log_error
 
 from .forms import ProductIdForm
@@ -44,14 +45,12 @@ def show_choose_product_page(request):
             if result and "result" in result:
                 public_link = ProductPublicLink.objects.create(product_id=product_id)
                 public_url = request.build_absolute_uri(public_link.get_absolute_url())
-
-                # генерируем qr_code
                 qr = qrcode.QRCode(version=1, box_size=10, border=4)
                 qr.add_data(public_url)
                 qr.make(fit=True)
                 img = qr.make_image(fill_color="black", back_color="white")
 
-                # Конвертируем в base64 для встраивания в HTML
+
                 buffer = BytesIO()
                 img.save(buffer, format="PNG")
                 qr_code = base64.b64encode(buffer.getvalue()).decode()
@@ -94,10 +93,10 @@ def public_product_page(request, token):
     try:
         WEBHOOK_TOKEN = os.getenv("WEBHOOK_TOKEN")
         PORTAL_DOMAIN = os.getenv("PORTAL_DOMAIN")
-        # bt = BitrixToken(domain=PORTAL_DOMAIN, web_hook_auth=WEBHOOK_TOKEN)
-        # bt.call_api_method("crm.product.get", {'id': link.product_id})
-        # bt = BitrixToken(domain=PORTAL_DOMAIN, web_hook_auth=WEBHOOK_TOKEN)
-        # bt.call_api_method("catalog.product.get", {'id': link.product_id})
+        #bt = BitrixToken(domain=PORTAL_DOMAIN, web_hook_auth=WEBHOOK_TOKEN)
+        #bt.call_api_method("crm.product.get", {'id': link.product_id})
+        #bt = BitrixToken(domain=PORTAL_DOMAIN, web_hook_auth=WEBHOOK_TOKEN)
+        #bt.call_api_method("catalog.product.get", {'id': link.product_id})
         if link.is_expired():
             return render(request, "error.html", {"error_message": "Ссылка устарела"})
 

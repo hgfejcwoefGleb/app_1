@@ -1,247 +1,143 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>JSON Viewer</title>
+    <title>Иерархия сотрудников</title>
+
+    <!-- Правильное подключение Bitrix24 JS SDK -->
+    <script src="https://unpkg.com/@bitrix24/b24jssdk@0.4.10/dist/umd/index.min.js"></script>
+
     <style>
         body {
             font-family: Arial, sans-serif;
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 20px;
+            margin: 20px;
             background-color: #f5f5f5;
         }
-
         .container {
-            background-color: white;
-            border-radius: 8px;
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
             padding: 20px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
         }
-
         h1 {
             color: #333;
             text-align: center;
+            margin-bottom: 30px;
         }
-
-        .json-container {
-            background-color: #f8f9fa;
-            border: 1px solid #e9ecef;
-            border-radius: 4px;
-            padding: 15px;
-            margin: 20px 0;
-            overflow-x: auto;
-            font-family: 'Courier New', monospace;
-            white-space: pre-wrap;
+        .employees-table {
+            width: 100%;
+            border-collapse: collapse;
         }
-
-        .controls {
-            margin: 20px 0;
-            text-align: center;
-        }
-
-        button {
-            background-color: #007bff;
+        .employees-table th {
+            background: #4CAF50;
             color: white;
-            border: none;
-            padding: 10px 20px;
-            border-radius: 4px;
-            cursor: pointer;
-            margin: 0 5px;
+            padding: 12px;
+            text-align: left;
+            font-weight: bold;
         }
-
-        button:hover {
-            background-color: #0056b3;
+        .employees-table td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
         }
-
-        .error {
-            color: #dc3545;
-            background-color: #f8d7da;
-            border: 1px solid #f5c6cb;
-            padding: 10px;
-            border-radius: 4px;
-            margin: 10px 0;
+        .employees-table tr:nth-child(even) {
+            background: #f9f9f9;
         }
-
-        .property {
-            color: #007bff;
+        .employees-table tr:hover {
+            background: #f1f1f1;
         }
-
-        .string {
-            color: #28a745;
+        .department-cell {
+            font-weight: bold;
+            background: #e8f5e8 !important;
         }
-
-        .number {
-            color: #fd7e14;
-        }
-
-        .boolean {
-            color: #6f42c1;
-        }
-
-        .null {
+        .no-managers {
             color: #6c757d;
+            font-style: italic;
+        }
+        .employee-name {
+            color: #2067b0;
+            cursor: pointer;
+            text-decoration: underline;
+            font-weight: bold;
+        }
+        .employee-name:hover {
+            color: #164882;
+            background-color: #e6f3ff;
+            padding: 2px 4px;
+            border-radius: 3px;
         }
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>JSON Viewer</h1>
+        <h1>Иерархия сотрудников</h1>
 
-        <div class="controls">
-            <button onclick="loadExampleData()">Загрузить пример данных</button>
-            <button onclick="clearData()">Очистить</button>
-            <button onclick="formatJSON()">Форматировать</button>
-            <button onclick="copyToClipboard()">Копировать</button>
-        </div>
+        <table class="employees-table">
+            <thead>
+                <tr>
+                    <th>Отдел</th>
+                    <th>Сотрудник</th>
+                    <th>Менеджеры</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for employee in employees %}
+                <tr>
+                    <td class="department-cell">{{ employee.department }}</td>
+                    <td>
+                        <span class="employee-name"
+                              data-user-id="{{ employee.user_id }}"
+                              onclick="openEmployeeProfile('{{ employee.user_id }}')">
+                            {{ employee.employee }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if employee.managers %}
+                            {{ employee.managers|join:", " }}
+                        {% else %}
+                            <span class="no-managers">Нет менеджеров</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="3" style="text-align: center; padding: 20px; color: #6c757d;">
+                        Нет данных для отображения
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
 
-        <div id="error-message" class="error" style="display: none;"></div>
-
-        <div class="json-container">
-            <pre id="json-output"></pre>
-        </div>
-
-        <div>
-            <h3>Введите JSON данные:</h3>
-            <textarea id="json-input" style="width: 100%; height: 200px; padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-family: 'Courier New', monospace;" placeholder='Введите JSON данные, например: {"name": "John", "age": 30, "hobbies": ["reading", "swimming"]}'></textarea>
-            <button onclick="parseInput()" style="margin-top: 10px;">Отобразить JSON</button>
-        </div>
+        <div id="statusMessage" style="margin-top: 20px; text-align: center;"></div>
     </div>
 
     <script>
-        // Пример входящей переменной с JSON данными
-        const exampleData = {
-            "user": {
-                "id": 12345,
-                "name": "Иван Иванов",
-                "email": "ivan@example.com",
-                "age": 28,
-                "isActive": true,
-                "preferences": {
-                    "theme": "dark",
-                    "notifications": true,
-                    "language": "ru"
-                },
-                "hobbies": ["программирование", "чтение", "спорт"],
-                "address": {
-                    "city": "Москва",
-                    "country": "Россия",
-                    "zipCode": "123456"
-                }
-            },
-            "timestamp": "2024-01-15T10:30:00Z",
-            "version": "1.0"
-        };
+        async function openEmployeeProfile(userId){
+        try
+        {
+            const $logger = B24Js.LoggerBrowser.build('local-app', true)
+            const profileUrl = `/company/personal/user/${userId}/`;
+            const $b24 = await B24Js.initializeB24Frame();
+            $b24.setLogger(
+            B24Js.LoggerBrowser.build('Core')
+            );
 
-        // Функция для форматирования JSON с подсветкой синтаксиса
-        function syntaxHighlight(json) {
-            if (typeof json != 'string') {
-                json = JSON.stringify(json, null, 2);
-            }
-
-            json = json.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
-            return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, function (match) {
-                let cls = 'number';
-                if (/^"/.test(match)) {
-                    if (/:$/.test(match)) {
-                        cls = 'property';
-                    } else {
-                        cls = 'string';
-                    }
-                } else if (/true|false/.test(match)) {
-                    cls = 'boolean';
-                } else if (/null/.test(match)) {
-                    cls = 'null';
-                }
-                return '<span class="' + cls + '">' + match + '</span>';
-            });
+            $logger.warn('B24Frame.init')
+            $b24.slider.openPath(
+                $b24.slider.getUrl(profileUrl),
+                950
+            );
         }
-
-        // Функция для отображения JSON
-        function displayJSON(data) {
-            const outputElement = document.getElementById('json-output');
-            const errorElement = document.getElementById('error-message');
-
-            try {
-                let jsonData;
-                if (typeof data === 'string') {
-                    jsonData = JSON.parse(data);
-                } else {
-                    jsonData = data;
-                }
-
-                const formattedJSON = JSON.stringify(jsonData, null, 2);
-                outputElement.innerHTML = syntaxHighlight(formattedJSON);
-                errorElement.style.display = 'none';
-
-                // Сохраняем в textarea для редактирования
-                document.getElementById('json-input').value = formattedJSON;
-
-            } catch (error) {
-                errorElement.textContent = 'Ошибка: Неверный формат JSON - ' + error.message;
-                errorElement.style.display = 'block';
-            }
+        catch( error ){
+            console.error(error);
         }
+};
+    openEmployeeProfile(userId);
 
-        // Функция для парсинга ввода пользователя
-        function parseInput() {
-            const input = document.getElementById('json-input').value;
-            displayJSON(input);
-        }
-
-        // Функция для загрузки примера данных
-        function loadExampleData() {
-            displayJSON(exampleData);
-        }
-
-        // Функция для очистки данных
-        function clearData() {
-            document.getElementById('json-output').innerHTML = '';
-            document.getElementById('json-input').value = '';
-            document.getElementById('error-message').style.display = 'none';
-        }
-
-        // Функция для форматирования JSON
-        function formatJSON() {
-            const input = document.getElementById('json-input').value;
-            if (input.trim()) {
-                displayJSON(input);
-            }
-        }
-
-        // Функция для копирования в буфер обмена
-        function copyToClipboard() {
-            const outputText = document.getElementById('json-output').textContent;
-            navigator.clipboard.writeText(outputText).then(() => {
-                alert('JSON скопирован в буфер обмена!');
-            });
-        }
-
-        // Инициализация при загрузке страницы
-        document.addEventListener('DOMContentLoaded', function() {
-            // Можно загрузить данные из URL параметров или других источников
-            const urlParams = new URLSearchParams(window.location.search);
-            const jsonParam = urlParams.get('json');
-
-            if (jsonParam) {
-                try {
-                    const decodedJSON = decodeURIComponent(jsonParam);
-                    displayJSON(decodedJSON);
-                } catch (error) {
-                    displayJSON(exampleData);
-                }
-            } else {
-                // Показываем пример данных по умолчанию
-                displayJSON(exampleData);
-            }
-        });
-
-        // Глобальная функция для установки данных извне
-        window.setJSONData = function(data) {
-            displayJSON(data);
-        };
     </script>
 </body>
 </html>

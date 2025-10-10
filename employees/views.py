@@ -6,5 +6,17 @@ from .services.hierarchy_service import HierarchyService
 def employees_table(request):
     but = request.bitrix_user_token
     service = HierarchyService(but)
-    hierarchy = service.build_hierarchy()
-    return render(request, 'employees_table.html', {'departments': hierarchy})
+    hierarchy = service.make_flat_hierarchy()
+    employees_with_ids = []
+    for employee in hierarchy:
+        employees_with_ids.append({
+            'department': employee['department'],
+            'employee': employee['employee'],
+            'managers': employee.get('managers', []),
+            'user_id': employee.get('user_id', 0)
+        })
+
+    context = {
+        'employees': employees_with_ids,
+    }
+    return render(request, 'employees_table.html', context)
