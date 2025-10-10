@@ -128,24 +128,38 @@ class HierarchyService:
         """
 
     def make_flat_hierarchy(self, emplys_ids):
-        table_data = []
+        employee_data = {}
         hierarchy_data = self.build_hierarchy()
+        print("Hierarchy data:", hierarchy_data)
+
         for department_dict in hierarchy_data:
             department_name = list(department_dict.keys())[0]
             employees_list = department_dict[department_name]
 
             for employee_dict in employees_list:
                 employee_name = list(employee_dict.keys())[0]
+                employee_id = employee_dict["ID"]
                 managers_ids = employee_dict[employee_name]
                 managers = [self._get_user_by_id(id_) for id_ in managers_ids]
-                table_data.append(
-                    {
-                        "department": department_name,
-                        "employee": employee_name,
-                        "managers": managers,
-                        "user_id": employee_dict["ID"],
-                        "num_calls": emplys_ids.get(employee_dict["ID"], 0),
-                    }
-                )
 
-        return table_data
+                print(f"Processing {employee_name} in {department_name}: managers = {managers}")
+
+                if employee_name in employee_data:
+                    employee_data[employee_name]["departments"].append(department_name)
+                    employee_data[employee_name]["managers_by_department"][department_name] = managers
+
+                    for manager in managers:
+                        if manager not in employee_data[employee_name]["managers"]:
+                            employee_data[employee_name]["managers"].append(manager)
+                else:
+                    employee_data[employee_name] = {
+                        "departments": [department_name],
+                        "managers": managers.copy(),  # копируем список
+                        "managers_by_department": {
+                            department_name: managers
+                        },
+                        "user_id": employee_id,
+                        "num_calls": emplys_ids.get(employee_id, 0),
+                    }
+
+        return employee_data

@@ -50,7 +50,6 @@ def generate_calls(request):
         but = request.bitrix_user_token
         call_service = CallService(but)
         call_service.registrate_calls(1)
-        messages.success(request, "Звонки успешно сгенерированы!")
         return redirect("employees_table")
     except BitrixApiError as e:
         return render(

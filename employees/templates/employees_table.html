@@ -51,7 +51,6 @@
             background: #f1f1f1;
         }
         .department-cell {
-            font-weight: bold;
             background: #e8f5e8 !important;
         }
         .no-managers {
@@ -80,13 +79,11 @@
             cursor: pointer;
             transition: background-color 0.3s;
             margin-bottom: 20px;
+            text-decoration: none;
+            display: inline-block;
         }
         .generate-button:hover {
             background-color: #1976D2;
-        }
-        .generate-button:disabled {
-            background-color: #cccccc;
-            cursor: not-allowed;
         }
         .success-message {
             color: #4CAF50;
@@ -95,7 +92,6 @@
             border-radius: 6px;
             border: 1px solid #4CAF50;
             margin-top: 15px;
-            display: none;
         }
         .error-message {
             color: #f44336;
@@ -104,11 +100,6 @@
             border-radius: 6px;
             border: 1px solid #f44336;
             margin-top: 15px;
-            display: none;
-        }
-        .loading {
-            color: #666;
-            font-style: italic;
         }
         .actions-section {
             text-align: center;
@@ -117,31 +108,41 @@
             background: #f8f9fa;
             border-radius: 8px;
         }
+        .departments-list {
+            max-width: 200px;
+        }
+        .managers-list {
+            max-width: 300px;
+        }
+
+        .managers-by-department {
+            font-size: 0.9em;
+            color: #666;
+            margin-top: 5px;
+        }
+        .department-managers {
+            margin: 2px 0;
+        }
+        .department-name {
+            font-weight: bold;
+            color: #2c5530;
+        }
     </style>
 </head>
 <body>
     <div class="container">
         <h1>Иерархия сотрудников</h1>
 
-        <!-- Секция с кнопками действий -->
         <div class="actions-section">
-            <a href="{% url 'generate_calls' %}" class="generate-button">
-                Сгенерировать звонки
-            </a>
-            <a href="{% url 'reload_start' %}" class="generate-button">
-                Назад на главную
-            </a>
-            <!--Добавить вывод сообщений -->
+            <a href="{% url 'generate_calls' %}" class="generate-button">Сгенерировать звонки</a>
+            <a href="{% url 'reload_start' %}" class="generate-button">Назад на главную</a>
+
             {% if messages %}
                 {% for message in messages %}
                     {% if message.tags == "success" %}
-                        <div class="success-message" style="display: block;">
-                            {{ message }}
-                        </div>
+                        <div class="success-message">{{ message }}</div>
                     {% elif message.tags == "error" %}
-                        <div class="error-message" style="display: block;">
-                            {{ message }}
-                        </div>
+                        <div class="error-message">{{ message }}</div>
                     {% endif %}
                 {% endfor %}
             {% endif %}
@@ -150,69 +151,90 @@
         <table class="employees-table">
             <thead>
                 <tr>
-                    <th>Отдел</th>
                     <th>Сотрудник</th>
+                    <th>Отделы</th>
                     <th>Менеджеры</th>
                     <th>Звонки за 24 ч</th>
                 </tr>
             </thead>
             <tbody>
-                {% for employee in employees %}
+                {% for employee_name, employee_data in employees.items %}
                 <tr>
-                    <td class="department-cell">{{ employee.department }}</td>
                     <td>
                         <span class="employee-name"
-                              data-user-id="{{ employee.user_id }}"
-                              onclick="openEmployeeProfile('{{ employee.user_id }}')">
-                            {{ employee.employee }}
+                              onclick="openEmployeeProfile('{{ employee_data.user_id }}')">
+                            {{ employee_name }}
                         </span>
                     </td>
-                    <td>
-                        {% if employee.managers %}
-                            {{ employee.managers|join:", " }}
+                    <td class="departments-list">
+                        {% if employee_data.departments %}
+                            {{ employee_data.departments|join:", " }}
+                        {% else %}
+                            <span class="no-managers">Нет отделов</span>
+                        {% endif %}
+                    </td>
+                    <td class="managers-list">
+                        <!-- Общие менеджеры -->
+                        {% if employee_data.managers %}
+                            <strong>Все менеджеры:</strong><br>
+                            {{ employee_data.managers|join:", " }}
                         {% else %}
                             <span class="no-managers">Нет менеджеров</span>
                         {% endif %}
+
+                        <!-- Менеджеры по отделам -->
+                        {% if employee_data.managers_by_department %}
+                            <div class="managers-by-department">
+                                <strong>По отделам:</strong>
+                                {% for department, managers in employee_data.managers_by_department.items %}
+                                    <div class="department-managers">
+                                        <span class="department-name">{{ department }}:</span>
+                                        {% if managers %}
+                                            {{ managers|join:", " }}
+                                        {% else %}
+                                            <span style="color: #999;">нет менеджеров</span>
+                                        {% endif %}
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
                     </td>
                     <td class="call-count">
-                        {{ employee.num_calls }}
+                        {{ employee_data.num_calls }}
                     </td>
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="3" style="text-align: center; padding: 20px; color: #6c757d;">
+                    <td colspan="4" style="text-align: center; padding: 20px; color: #6c757d;">
                         Нет данных для отображения
                     </td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
-
-        <div id="statusMessage" style="margin-top: 20px; text-align: center;"></div>
     </div>
+
+
     <script>
-        async function openEmployeeProfile(userId){
-        try
-        {
-            const $logger = B24Js.LoggerBrowser.build('local-app', true)
-            const profileUrl = `/company/personal/user/${userId}/`;
-            const $b24 = await B24Js.initializeB24Frame();
-            $b24.setLogger(
-            B24Js.LoggerBrowser.build('Core')
-            );
+        async function openEmployeeProfile(userId) {
+            try {
+                const $logger = B24Js.LoggerBrowser.build('local-app', true);
+                const profileUrl = `/company/personal/user/${userId}/`;
+                const $b24 = await B24Js.initializeB24Frame();
+                $b24.setLogger(B24Js.LoggerBrowser.build('Core'));
 
-            $logger.warn('B24Frame.init')
-            $b24.slider.openPath(
-                $b24.slider.getUrl(profileUrl),
-                950
-            );
+                $logger.warn('B24Frame.init');
+                $b24.slider.openPath(
+                    $b24.slider.getUrl(profileUrl),
+                    950
+                );
+            } catch(error) {
+                console.error('Error opening employee profile:', error);
+            }
         }
-        catch( error ){
-            console.error(error);
-        }
-};
-    openEmployeeProfile(userId);
 
+
+        openEmployeeProfile(userId);
     </script>
 </body>
 </html>
