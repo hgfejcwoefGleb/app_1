@@ -142,8 +142,6 @@ class HierarchyService:
                 managers_ids = employee_dict[employee_name]
                 managers = [self._get_user_by_id(id_) for id_ in managers_ids]
 
-                print(f"Processing {employee_name} in {department_name}: managers = {managers}")
-
                 if employee_name in employee_data:
                     employee_data[employee_name]["departments"].append(department_name)
                     employee_data[employee_name]["managers_by_department"][department_name] = managers

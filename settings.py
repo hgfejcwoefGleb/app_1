@@ -46,7 +46,8 @@ INSTALLED_APPS = [
     "deals",
     "add_deal",
     "choose_product",
-    "employees"
+    "employees",
+    "map",
 ]
 
 MIDDLEWARE = [

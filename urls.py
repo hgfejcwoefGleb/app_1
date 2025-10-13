@@ -27,4 +27,5 @@ urlpatterns = [
     path("reload_start/", reload_start, name="reload_start"),
     path("choose_product/", include("choose_product.urls")),
     path("employees/", include("employees.urls")),
+    path("map/", include("map.urls")),
 ]
