@@ -1,6 +1,7 @@
 from django.conf import settings
 
 
+
 def _get_user_context(request):
     app_settings = settings.APP_SETTINGS
     user_first_name = request.bitrix_user.first_name
@@ -22,4 +23,21 @@ def _log_error(request, method_name, error, logger):
             'method': getattr(request, 'method', '')
         }
     )
+
+def binary_search_comp(sorted_list, target):
+    low = 0
+    high = len(sorted_list) - 1
+
+    while low <= high:
+        mid = (low + high) // 2
+        mid_value = sorted_list[mid]
+
+        if mid_value['TITLE'] == target:
+            return mid
+        elif mid_value["TITLE"] < target:
+            low = mid + 1
+        else:
+            high = mid - 1
+
+    return -1
 

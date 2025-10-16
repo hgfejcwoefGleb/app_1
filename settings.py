@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "choose_product",
     "employees",
     "map",
+    "contacts"
 ]
 
 MIDDLEWARE = [
@@ -162,3 +163,6 @@ DATABASES = {
     },
 }
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+DATA_UPLOAD_MAX_MEMORY_SIZE = 50 * 1024 * 1024  # 50MB вместо стандартных 2.5MB
+FILE_UPLOAD_MAX_MEMORY_SIZE = 50 * 1024 * 1024  # 50MB
